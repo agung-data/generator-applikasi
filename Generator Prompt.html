@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prompt Architect Studio - Anatomy of a Prompt</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter, Newsreader, & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Newsreader', 'serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        claude: {
+                            bg: '#1c1b1a',
+                            surface: '#262523',
+                            surfaceHover: '#2f2d2b',
+                            border: '#3a3835',
+                            accent: '#d97757',
+                            text: '#f3f1ed',
+                            muted: '#a39e93'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1c1b1a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3a3835;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #524f4b;
+        }
+
+        /* Subtle card hover & focus effects */
+        .anatomy-card {
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .anatomy-card:focus-within {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.5);
+        }
+        
+        /* Starburst rotation animation */
+        @keyframes slowSpin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .spin-fast {
+            animation: slowSpin 1.5s linear infinite;
+        }
+    </style>
+</head>
+<body class="bg-claude-bg text-claude-text font-sans antialiased min-h-screen flex flex-col selection:bg-claude-accent/30 selection:text-white">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Header -->
+    <header class="border-b border-claude-border bg-claude-bg/90 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <!-- Claude-inspired 12-point Starburst SVG -->
+                <div class="w-8 h-8 flex items-center justify-center text-claude-accent" id="brand-logo">
+                    <svg viewBox="0 0 24 24" fill="currentColor" class="w-7 h-7">
+                        <path d="M12 1L13.6 8.2L19.8 4.2L15.8 10.4L23 12L15.8 13.6L19.8 19.8L13.6 15.8L12 23L10.4 15.8L4.2 19.8L8.2 13.6L1 12L8.2 10.4L4.2 4.2L10.4 8.2L12 1Z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-serif text-xl sm:text-2xl font-semibold tracking-tight text-claude-text leading-none">
+                        The Anatomy of a Prompt
+                    </h1>
+                    <p class="text-[11px] text-claude-muted hidden sm:block mt-0.5">
+                        Arsitek Prompt Terstruktur & Generator Aplikasi Instan
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button onclick="openApiKeyModal()" id="btn-api-key" class="text-xs sm:text-sm px-3 py-1.5 rounded-lg border border-claude-border bg-claude-surface hover:bg-claude-surfaceHover text-claude-muted hover:text-claude-text transition flex items-center gap-1.5 cursor-pointer" title="Atur Gemini API Key">
+                    <i data-lucide="key" class="w-3.5 h-3.5 text-amber-400"></i>
+                    <span id="api-key-badge">API Key</span>
+                </button>
+                <button onclick="loadExamplePrompt()" class="text-xs sm:text-sm px-3 py-1.5 rounded-lg border border-claude-border bg-claude-surface hover:bg-claude-surfaceHover text-claude-muted hover:text-claude-text transition flex items-center gap-1.5 cursor-pointer">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-claude-accent"></i>
+                    <span>Contoh Ide</span>
+                </button>
+                <button onclick="resetAll()" class="text-xs sm:text-sm px-3 py-1.5 rounded-lg border border-claude-border hover:bg-claude-surface text-claude-muted hover:text-claude-text transition flex items-center gap-1.5 cursor-pointer" title="Reset Semua">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    <span class="hidden md:inline">Reset</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        
+        <!-- Top Input Bar: Ide Singkat Pengguna -->
+        <section class="bg-claude-surface border border-claude-border rounded-2xl p-4 sm:p-5 mb-6 shadow-lg">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 mb-3">
+                <label for="short-idea" class="text-sm font-medium text-claude-text flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-claude-accent"></span>
+                    Masukkan Ide Singkat / Tujuan Anda
+                </label>
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <span class="text-claude-muted">Mode Target:</span>
+                    <select id="target-mode" onchange="updateExecuteButtonLabel()" class="bg-claude-bg border border-claude-border rounded-lg px-2.5 py-1 text-claude-text focus:outline-none focus:border-claude-accent">
+                        <option value="app">Bangun Aplikasi Web (HTML/JS Interaktif)</option>
+                        <option value="strategy">Strategi Bisnis / Produk (Seperti Contoh)</option>
+                        <option value="general">Tugas Analisis & Dokumen Mendalam</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3">
+                <textarea 
+                    id="short-idea" 
+                    rows="2" 
+                    placeholder="Contoh: Buatkan aplikasi manajemen keuangan pribadi untuk mahasiswa dengan grafik pengeluaran bulanan dan target tabungan..."
+                    class="flex-1 bg-claude-bg border border-claude-border rounded-xl p-3 text-sm text-claude-text placeholder-claude-muted/60 focus:outline-none focus:border-claude-accent focus:ring-1 focus:ring-claude-accent resize-none transition"
+                ></textarea>
+                <button 
+                    id="btn-structure" 
+                    onclick="generateStructuredPrompt()" 
+                    class="sm:w-52 bg-claude-accent hover:bg-[#c86646] active:scale-[0.99] text-white font-medium rounded-xl px-4 py-3 text-sm shadow-md transition flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+                >
+                    <i data-lucide="wand-2" class="w-4 h-4"></i>
+                    <span>Susun Anatomi</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Two-Column Grid: Left = 6-Part Anatomy Editor | Right = Compiled Prompt & Live App Output -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- LEFT COLUMN: 6-Layer Prompt Anatomy (7 cols on lg) -->
+            <div class="lg:col-span-7 space-y-3.5">
+                <div class="flex items-center justify-between px-1">
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-claude-muted flex items-center gap-2">
+                        <i data-lucide="layers" class="w-3.5 h-3.5 text-claude-accent"></i>
+                        Struktur Anatomi Prompt (Dapat Diedit)
+                    </h2>
+                    <span id="anatomy-status" class="text-xs text-claude-muted">Siap menyusun</span>
+                </div>
+
+                <!-- 1. ROLE (Blue #3b82f6) -->
+                <div class="anatomy-card bg-claude-surface border border-claude-border rounded-xl p-3.5 relative overflow-hidden">
+                    <div class="flex items-stretch gap-3">
+                        <div class="w-1 bg-blue-500 rounded-full shrink-0"></div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="text-xs font-bold uppercase tracking-wider text-blue-400">1. Role</span>
+                                <span class="text-[11px] text-claude-muted">Persona & Prioritas Utama AI</span>
+                            </div>
+                            <textarea id="field-role" rows="2" oninput="syncCompiledPrompt()" placeholder="Act as a senior software architect / strategist..." class="w-full bg-transparent text-sm text-claude-text placeholder-claude-muted/40 focus:outline-none resize-y leading-relaxed"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. TASK (Orange #f97316) -->
+                <div class="anatomy-card bg-claude-surface border border-claude-border rounded-xl p-3.5 relative overflow-hidden">
+                    <div class="flex items-stretch gap-3">
+                        <div class="w-1 bg-orange-500 rounded-full shrink-0"></div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="text-xs font-bold uppercase tracking-wider text-orange-400">2. Task</span>
+                                <span class="text-[11px] text-claude-muted">Tugas Utama & Hasil Akhir</span>
+                            </div>
+                            <textarea id="field-task" rows="2" oninput="syncCompiledPrompt()" placeholder="Build a complete, functional..." class="w-full bg-transparent text-sm text-claude-text placeholder-claude-muted/40 focus:outline-none resize-y leading-relaxed"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. CONTEXT (Teal #14b8a6) -->
+                <div class="anatomy-card bg-claude-surface border border-claude-border rounded-xl p-3.5 relative overflow-hidden">
+                    <div class="flex items-stretch gap-3">
+                        <div class="w-1 bg-teal-500 rounded-full shrink-0"></div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="text-xs font-bold uppercase tracking-wider text-teal-400">3. Context</span>
+                                <span class="text-[11px] text-claude-muted">Fakta, Target Pengguna, Batasan & Risiko</span>
+                            </div>
+                            <textarea id="field-context" rows="4" oninput="syncCompiledPrompt()" placeholder="Here's what I know:&#10;- Product: ...&#10;- Target Users: ...&#10;- Constraints: ..." class="w-full bg-transparent text-sm text-claude-text placeholder-claude-muted/40 focus:outline-none resize-y leading-relaxed font-mono text-[13px]"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. REASONING (Amber #d97706) -->
+                <div class="anatomy-card bg-claude-surface border border-claude-border rounded-xl p-3.5 relative overflow-hidden">
+                    <div class="flex items-stretch gap-3">
+                        <div class="w-1 bg-amber-500 rounded-full shrink-0"></div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="text-xs font-bold uppercase tracking-wider text-amber-400">4. Reasoning</span>
+                                <span class="text-[11px] text-claude-muted">Alur Berpikir & Standar Kualitas</span>
+                            </div>
+                            <textarea id="field-reasoning" rows="2" oninput="syncCompiledPrompt()" placeholder="The goal is a crisp, production-grade solution. By locking in UX clarity upfront..." class="w-full bg-transparent text-sm text-claude-text placeholder-claude-muted/40 focus:outline-none resize-y leading-relaxed"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. STOP CONDITIONS (Pink/Magenta #ec4899) -->
+                <div class="anatomy-card bg-claude-surface border border-claude-border rounded-xl p-3.5 relative overflow-hidden">
+                    <div class="flex items-stretch gap-3">
+                        <div class="w-1 bg-pink-500 rounded-full shrink-0"></div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="text-xs font-bold uppercase tracking-wider text-pink-400">5. Stop Conditions</span>
+                                <span class="text-[11px] text-claude-muted">Kriteria Selesai & Validasi</span>
+                            </div>
+                            <textarea id="field-stop" rows="3" oninput="syncCompiledPrompt()" placeholder="Only stop when:&#10;- All interactive features work seamlessly&#10;- Zero placeholder logic..." class="w-full bg-transparent text-sm text-claude-text placeholder-claude-muted/40 focus:outline-none resize-y leading-relaxed font-mono text-[13px]"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 6. OUTPUT (Purple #8b5cf6) -->
+                <div class="anatomy-card bg-claude-surface border border-claude-border rounded-xl p-3.5 relative overflow-hidden">
+                    <div class="flex items-stretch gap-3">
+                        <div class="w-1 bg-purple-500 rounded-full shrink-0"></div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="text-xs font-bold uppercase tracking-wider text-purple-400">6. Output</span>
+                                <span class="text-[11px] text-claude-muted">Format & Struktur Penyajian Hasil</span>
+                            </div>
+                            <textarea id="field-output" rows="3" oninput="syncCompiledPrompt()" placeholder="Present as a single-file responsive web application. Include:&#10;- Component A...&#10;- Component B..." class="w-full bg-transparent text-sm text-claude-text placeholder-claude-muted/40 focus:outline-none resize-y leading-relaxed font-mono text-[13px]"></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN: Master Prompt & Generated Application/Result (5 cols on lg) -->
+            <div class="lg:col-span-5 space-y-4 lg:sticky lg:top-20">
+                
+                <!-- Card 1: Compiled Master Prompt -->
+                <div class="bg-claude-surface border border-claude-border rounded-2xl overflow-hidden shadow-lg flex flex-col">
+                    <div class="px-4 py-3 border-b border-claude-border bg-claude-bg/50 flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <i data-lucide="file-text" class="w-4 h-4 text-claude-accent"></i>
+                            <span class="text-xs font-semibold uppercase tracking-wider text-claude-text">Prompt Terkompilasi</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="copyMasterPrompt()" class="text-xs px-2.5 py-1 rounded-lg bg-claude-surface hover:bg-claude-surfaceHover border border-claude-border text-claude-text transition flex items-center gap-1.5 cursor-pointer">
+                                <i data-lucide="copy" class="w-3 h-3"></i>
+                                <span>Salin</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="p-4">
+                        <textarea 
+                            id="master-prompt" 
+                            rows="10" 
+                            readonly
+                            placeholder="Prompt lengkap sesuai anatomi 6-lapis akan otomatis tersusun di sini..."
+                            class="w-full bg-claude-bg border border-claude-border/80 rounded-xl p-3 font-mono text-xs text-claude-text/90 leading-relaxed focus:outline-none resize-none"
+                        ></textarea>
+                    </div>
+
+                    <!-- Primary Action: Execute Prompt to Build App / Output -->
+                    <div class="px-4 pb-4">
+                        <button 
+                            id="btn-execute" 
+                            onclick="executePromptToApp()" 
+                            class="w-full bg-gradient-to-r from-claude-accent to-[#c96240] hover:opacity-95 active:scale-[0.99] text-white font-semibold rounded-xl py-3 px-4 text-sm shadow-lg transition flex items-center justify-center gap-2 cursor-pointer"
+                        >
+                            <i data-lucide="rocket" class="w-4 h-4"></i>
+                            <span id="btn-execute-text">Proses Prompt & Hasilkan Aplikasi</span>
+                        </button>
+                        <p class="text-[11px] text-claude-muted text-center mt-2">
+                            AI akan mengeksekusi ke-6 instruksi di atas untuk membangun hasil nyata.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Card 2: Execution Output / App Preview Box -->
+                <div id="result-panel" class="hidden bg-claude-surface border border-claude-border rounded-2xl overflow-hidden shadow-xl">
+                    <div class="px-4 py-3 border-b border-claude-border bg-claude-bg/70 flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <span class="text-xs font-semibold uppercase tracking-wider text-claude-text" id="result-title">Hasil Eksekusi AI</span>
+                        </div>
+                        <div class="flex items-center gap-1.5" id="result-actions">
+                            <button onclick="openFullPreviewModal()" id="btn-fullscreen-app" class="hidden text-xs px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium transition flex items-center gap-1 cursor-pointer">
+                                <i data-lucide="maximize-2" class="w-3 h-3"></i>
+                                <span>Layar Penuh</span>
+                            </button>
+                            <button onclick="copyResultContent()" class="text-xs px-2.5 py-1 rounded-lg bg-claude-surface hover:bg-claude-surfaceHover border border-claude-border text-claude-text transition flex items-center gap-1 cursor-pointer">
+                                <i data-lucide="code" class="w-3 h-3"></i>
+                                <span>Salin Hasil</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Preview Tabs (For App Mode) -->
+                    <div id="app-tabs" class="hidden border-b border-claude-border bg-claude-bg/40 px-4 flex gap-4 text-xs">
+                        <button onclick="switchResultTab('preview')" id="tab-preview" class="py-2.5 border-b-2 border-claude-accent text-claude-text font-medium cursor-pointer">Live Preview</button>
+                        <button onclick="switchResultTab('code')" id="tab-code" class="py-2.5 border-b-2 border-transparent text-claude-muted hover:text-claude-text cursor-pointer">Kode Sumber</button>
+                    </div>
+
+                    <!-- Result Content Body -->
+                    <div class="relative">
+                        <!-- Loading Overlay -->
+                        <div id="execution-loader" class="hidden py-12 px-6 flex flex-col items-center justify-center text-center">
+                            <div class="w-10 h-10 text-claude-accent spin-fast mb-3">
+                                <svg viewBox="0 0 24 24" fill="currentColor" class="w-full h-full">
+                                    <path d="M12 1L13.6 8.2L19.8 4.2L15.8 10.4L23 12L15.8 13.6L19.8 19.8L13.6 15.8L12 23L10.4 15.8L4.2 19.8L8.2 13.6L1 12L8.2 10.4L4.2 4.2L10.4 8.2L12 1Z"/>
+                                </svg>
+                            </div>
+                            <p class="text-sm font-medium text-claude-text" id="loader-status">Membangun aplikasi berdasarkan anatomi prompt...</p>
+                            <p class="text-xs text-claude-muted mt-1">Ini memerlukan waktu sekitar 5–15 detik</p>
+                        </div>
+
+                        <!-- Iframe for Live Web App -->
+                        <div id="preview-container" class="hidden w-full h-[380px] bg-white">
+                            <iframe id="app-iframe" class="w-full h-full border-0" sandbox="allow-scripts allow-forms allow-modals"></iframe>
+                        </div>
+
+                        <!-- Text / Code Output -->
+                        <div id="text-output-container" class="hidden p-4 max-h-[380px] overflow-y-auto">
+                            <pre id="raw-output" class="whitespace-pre-wrap font-mono text-xs text-claude-text/90 leading-relaxed"></pre>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Fullscreen App Preview Modal -->
+    <div id="fullscreen-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex flex-col">
+        <div class="h-14 bg-claude-surface border-b border-claude-border px-4 sm:px-6 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-claude-accent"></span>
+                <span class="font-medium text-sm text-claude-text">Live App Preview — Hasil Prompt Architect</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="downloadGeneratedHtml()" class="text-xs px-3 py-1.5 rounded-lg bg-claude-accent hover:bg-[#c86646] text-white font-medium transition flex items-center gap-1.5 cursor-pointer">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                    <span>Unduh .HTML</span>
+                </button>
+                <button onclick="closeFullPreviewModal()" class="text-xs px-3 py-1.5 rounded-lg bg-claude-bg hover:bg-claude-surfaceHover border border-claude-border text-claude-text transition flex items-center gap-1.5 cursor-pointer">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    <span>Tutup</span>
+                </button>
+            </div>
+        </div>
+        <div class="flex-1 bg-white w-full h-full">
+            <iframe id="modal-iframe" class="w-full h-full border-0" sandbox="allow-scripts allow-forms allow-modals"></iframe>
+        </div>
+    </div>
+
+    <!-- API Key Settings Modal -->
+    <div id="apikey-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-claude-surface border border-claude-border rounded-2xl max-w-md w-full p-5 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="font-semibold text-base text-claude-text flex items-center gap-2">
+                    <i data-lucide="key" class="w-4 h-4 text-claude-accent"></i>
+                    Pengaturan Gemini API Key
+                </h3>
+                <button onclick="closeApiKeyModal()" class="text-claude-muted hover:text-claude-text cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <p class="text-xs text-claude-muted leading-relaxed mb-4">
+                Jika Anda membuka file ini di luar Preview (misalnya di browser lokal), masukkan <strong>Gemini API Key</strong> gratis dari Google AI Studio. Jika dikosongkan, aplikasi akan menggunakan <em>Mode Lokal Cerdas</em> secara otomatis tanpa error.
+            </p>
+            <input 
+                type="password" 
+                id="input-api-key" 
+                placeholder="AIzaSy..." 
+                class="w-full bg-claude-bg border border-claude-border rounded-xl px-3.5 py-2.5 text-sm font-mono text-claude-text focus:outline-none focus:border-claude-accent mb-4"
+            />
+            <div class="flex items-center justify-end gap-2">
+                <button onclick="clearSavedApiKey()" class="text-xs px-3 py-2 rounded-lg border border-claude-border text-claude-muted hover:text-claude-text cursor-pointer">
+                    Hapus Key
+                </button>
+                <button onclick="saveApiKey()" class="text-xs px-4 py-2 rounded-lg bg-claude-accent hover:bg-[#c86646] text-white font-medium cursor-pointer">
+                    Simpan API Key
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // State management
+        let generatedRawResult = "";
+        let isAppModeResult = false;
+
+        const runtimeApiKey = ""; // Runtime environment injects API key automatically
+        const GEMINI_MODEL = "gemini-3-flash-preview";
+
+        function getEffectiveApiKey() {
+            return (localStorage.getItem("gemini_user_api_key") || runtimeApiKey || "").trim();
+        }
+
+        function updateApiKeyBadge() {
+            const saved = localStorage.getItem("gemini_user_api_key");
+            const badge = document.getElementById("api-key-badge");
+            if (saved && saved.trim()) {
+                badge.textContent = "API Aktif";
+                badge.classList.add("text-emerald-400");
+            } else {
+                badge.textContent = "API Key";
+                badge.classList.remove("text-emerald-400");
+            }
+        }
+
+        function openApiKeyModal() {
+            document.getElementById("input-api-key").value = localStorage.getItem("gemini_user_api_key") || "";
+            document.getElementById("apikey-modal").classList.remove("hidden");
+        }
+
+        function closeApiKeyModal() {
+            document.getElementById("apikey-modal").classList.add("hidden");
+        }
+
+        function saveApiKey() {
+            const val = document.getElementById("input-api-key").value.trim();
+            if (val) {
+                localStorage.setItem("gemini_user_api_key", val);
+                showToast("Gemini API Key berhasil disimpan!", "success");
+            } else {
+                localStorage.removeItem("gemini_user_api_key");
+                showToast("API Key dikosongkan (Mode Lokal aktif).", "info");
+            }
+            updateApiKeyBadge();
+            closeApiKeyModal();
+        }
+
+        function clearSavedApiKey() {
+            localStorage.removeItem("gemini_user_api_key");
+            document.getElementById("input-api-key").value = "";
+            updateApiKeyBadge();
+            showToast("API Key dihapus.", "info");
+            closeApiKeyModal();
+        }
+
+        /**
+         * Update primary CTA button text based on target mode
+         */
+        function updateExecuteButtonLabel() {
+            const mode = document.getElementById("target-mode").value;
+            const btnText = document.getElementById("btn-execute-text");
+            if (mode === "app") {
+                btnText.textContent = "Proses Prompt & Hasilkan Aplikasi";
+            } else if (mode === "strategy") {
+                btnText.textContent = "Proses Prompt & Susun Strategi";
+            } else {
+                btnText.textContent = "Proses Prompt & Eksekusi Analisis";
+            }
+        }
+
+        /**
+         * Copy text to clipboard reliably inside iframes
+         */
+        function copyToClipboard(text, successMsg) {
+            if (!text || !text.trim()) {
+                showToast("Tidak ada teks untuk disalin.", "error");
+                return;
+            }
+            const textarea = document.createElement("textarea");
+            textarea.value = text;
+            textarea.style.position = "fixed";
+            textarea.style.opacity = "0";
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand("copy");
+                showToast(successMsg, "success");
+            } catch (err) {
+                showToast("Gagal menyalin teks.", "error");
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function copyMasterPrompt() {
+            copyToClipboard(document.getElementById("master-prompt").value, "Prompt terkompilasi berhasil disalin!");
+        }
+
+        function copyResultContent() {
+            copyToClipboard(generatedRawResult, "Hasil eksekusi AI berhasil disalin!");
+        }
+
+        /**
+         * Synchronize the 6 anatomy fields into the Master Compiled Prompt
+         */
+        function syncCompiledPrompt() {
+            const role = document.getElementById("field-role").value.trim();
+            const task = document.getElementById("field-task").value.trim();
+            const context = document.getElementById("field-context").value.trim();
+            const reasoning = document.getElementById("field-reasoning").value.trim();
+            const stop = document.getElementById("field-stop").value.trim();
+            const output = document.getElementById("field-output").value.trim();
+
+            const sections = [role, task, context, reasoning, stop, output].filter(Boolean);
+            document.getElementById("master-prompt").value = sections.join("\n\n");
+        }
+
+        /**
+         * Load high-quality pre-filled example prompt matching the anatomy structure
+         */
+        function loadExamplePrompt() {
+            document.getElementById("target-mode").value = "app";
+            updateExecuteButtonLabel();
+            document.getElementById("short-idea").value = "Buatkan aplikasi pelacak fokus & Pomodoro timer estetik untuk founder dengan daftar prioritas harian dan statistik sesi.";
+
+            document.getElementById("field-role").value = "Act as a senior product engineer and UI/UX designer with deep expertise building minimalist, high-utility productivity web apps. Prioritize speed, clarity, and tactile delight over bloat.";
+            document.getElementById("field-task").value = "Build a complete, interactive Focus & Pomodoro Workspace web application for solo founders. Validate core task prioritization and end with a functional, self-contained single-file app.";
+            document.getElementById("field-context").value = "Here's what I know:\n- Product: Founder Focus Timer & Daily Top-3 Task Tracker.\n- Target Users: Busy startup founders & makers (ages 24-40).\n- Environment: Browser-based single HTML file with Tailwind CSS.\n- Key Risks: Cluttered UI, broken timer states, or non-persistent task interactions.";
+            document.getElementById("field-reasoning").value = "The goal is a crisp, distraction-free execution tool. By locking in visual hierarchy upfront and ensuring every button triggers immediate state feedback, the output will feel truly founder-grade.";
+            document.getElementById("field-stop").value = "Only stop when:\n- Interactive Pomodoro timer (25m Focus / 5m Break) works with Start, Pause, and Reset.\n- Users can add, complete, and delete up to 5 daily priority tasks.\n- Live session counter updates automatically upon timer completion or manual log.";
+            document.getElementById("field-output").value = "Present as a single-file responsive HTML application using Tailwind CSS. Include:\n- Header: Clean branding and live focus streak badge.\n- Timer Card: Circular or bold digital countdown with mode toggles.\n- Priority Queue: Interactive task checklist with instant add/remove.\n- Visual Polish: Warm dark-mode editorial aesthetic with smooth transitions.";
+
+            syncCompiledPrompt();
+            document.getElementById("anatomy-status").textContent = "Contoh anatomi dimuat";
+            showToast("Contoh anatomi 6-lapis berhasil dimuat!", "info");
+        }
+
+        /**
+         * Reset workspace
+         */
+        function resetAll() {
+            document.getElementById("short-idea").value = "";
+            ["field-role", "field-task", "field-context", "field-reasoning", "field-stop", "field-output", "master-prompt"].forEach(id => {
+                document.getElementById(id).value = "";
+            });
+            document.getElementById("result-panel").classList.add("hidden");
+            document.getElementById("anatomy-status").textContent = "Siap menyusun";
+            generatedRawResult = "";
+            showToast("Workspace telah direset.", "info");
+        }
+
+        /**
+         * Fetch helper with exponential backoff
+         */
+        async function fetchGeminiWithRetry(payload, maxRetries = 2) {
+            const activeKey = getEffectiveApiKey();
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${activeKey}`;
+            let delay = 800;
+
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const response = await fetch(url, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+
+                    const data = await response.json();
+                    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!text) throw new Error("Empty model response");
+                    return text;
+                } catch (error) {
+                    if (attempt === maxRetries) throw error;
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        /**
+         * Local Smart Fallback Generator if API Key is missing or offline
+         */
+        function buildLocalFallbackStructure(idea, mode) {
+            const isApp = mode === "app";
+            return {
+                role: isApp
+                    ? "Act as a senior full-stack product engineer and UI/UX designer. Prioritize interactive clarity, clean responsive architecture, and zero-friction usability over unnecessary complexity."
+                    : "Act as a senior strategy consultant and domain specialist. Prioritize actionable execution speed, clear trade-offs, and measurable outcomes.",
+                task: isApp
+                    ? `Build a complete, interactive single-file web application for: "${idea}". Validate all user workflows and end with a functional, self-contained app.`
+                    : `Develop a comprehensive, execution-ready plan and analysis for: "${idea}". Validate core assumptions and end with an actionable brief.`,
+                context: `Here's what I know:\n- Core Idea: ${idea}\n- Target Users: End-users seeking fast, reliable results without steep learning curves.\n- Environment: ${isApp ? "Modern responsive web browser (HTML + Tailwind CSS + Vanilla JS)" : "Structured executive documentation"}.\n- Key Risks: Ambiguous requirements, incomplete edge-case handling, or lack of clear next steps.`,
+                reasoning: "The goal is a crisp, production-grade deliverable. By locking in user intent and structural clarity upfront, every component directly serves the core objective.",
+                stopConditions: isApp
+                    ? "Only stop when:\n- All primary interactive controls work smoothly in real time.\n- Layout adapts cleanly across mobile and desktop viewports.\n- Zero placeholder logic or dead buttons remain."
+                    : "Only stop when:\n- Every recommendation links directly to a clear goal or risk.\n- Action items include concrete deliverables and timelines.\n- Output concludes with a clear summary checklist.",
+                output: isApp
+                    ? "Present as a single-file HTML web application using Tailwind CSS. Include:\n- Clean header with title and quick stats.\n- Interactive workspace with live add/edit/filter actions.\n- Responsive card layout with modern visual hierarchy."
+                    : "Present as a structured executive blueprint with clear sections:\n- Executive Summary\n- Step-by-Step Action Plan\n- Risk Mitigation & Success Metrics."
+            };
+        }
+
+        function buildLocalFallbackAppHtml(ideaTitle) {
+            const safeTitle = (ideaTitle || "Founder Focus & Task Workspace").replace(/[<>&"]/g, "");
+            return `<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${safeTitle}</title>
+<script src="https://cdn.tailwindcss.com"><\/script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen p-4 sm:p-8 font-sans">
+  <div class="max-w-2xl mx-auto space-y-6">
+    <header class="flex items-center justify-between border-b border-slate-800 pb-4">
+      <div>
+        <span class="text-xs uppercase tracking-wider text-amber-400 font-semibold">Generated Workspace</span>
+        <h1 class="text-xl sm:text-2xl font-bold mt-0.5">${safeTitle}</h1>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-xl text-xs">
+        Sesi Selesai: <span id="session-count" class="font-bold text-amber-400">2</span>
+      </div>
+    </header>
+
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center shadow-xl">
+      <div class="inline-flex gap-2 bg-slate-950 p-1 rounded-xl mb-5 text-xs">
+        <button onclick="setMode(25)" id="btn-25" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-semibold">Fokus 25m</button>
+        <button onclick="setMode(5)" id="btn-5" class="px-3 py-1.5 rounded-lg text-slate-400 hover:text-white">Istirahat 5m</button>
+      </div>
+      <div id="timer-display" class="text-5xl sm:text-6xl font-mono font-bold tracking-tight my-3">25:00</div>
+      <div class="flex justify-center gap-3 mt-5">
+        <button onclick="toggleTimer()" id="btn-start" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition">Mulai</button>
+        <button onclick="resetTimer()" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-sm transition">Reset</button>
+      </div>
+    </section>
+
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+      <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400 mb-3">Prioritas Utama Hari Ini</h2>
+      <form onsubmit="addTask(event)" class="flex gap-2 mb-4">
+        <input id="task-input" type="text" placeholder="Tambah tugas prioritas..." class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-amber-500" />
+        <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm">Tambah</button>
+      </form>
+      <ul id="task-list" class="space-y-2 text-sm"></ul>
+    </section>
+  </div>
+<script>
+  let seconds = 25 * 60, defaultMins = 25, timer = null, sessions = 2;
+  let tasks = [
+    { text: "Validasi struktur prompt 6-lapis", done: true },
+    { text: "Uji coba fitur interaktif aplikasi", done: false }
+  ];
+  function renderTimer() {
+    const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+    const s = String(seconds % 60).padStart(2, '0');
+    document.getElementById('timer-display').textContent = m + ':' + s;
+  }
+  function setMode(mins) {
+    clearInterval(timer); timer = null;
+    document.getElementById('btn-start').textContent = 'Mulai';
+    defaultMins = mins; seconds = mins * 60; renderTimer();
+    document.getElementById('btn-25').className = mins === 25 ? 'px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-semibold' : 'px-3 py-1.5 rounded-lg text-slate-400';
+    document.getElementById('btn-5').className = mins === 5 ? 'px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-semibold' : 'px-3 py-1.5 rounded-lg text-slate-400';
+  }
+  function toggleTimer() {
+    if (timer) {
+      clearInterval(timer); timer = null;
+      document.getElementById('btn-start').textContent = 'Lanjut';
+    } else {
+      document.getElementById('btn-start').textContent = 'Jeda';
+      timer = setInterval(() => {
+        if (seconds > 0) { seconds--; renderTimer(); }
+        else {
+          clearInterval(timer); timer = null;
+          sessions++; document.getElementById('session-count').textContent = sessions;
+          document.getElementById('btn-start').textContent = 'Mulai';
+          seconds = defaultMins * 60; renderTimer();
+        }
+      }, 1000);
+    }
+  }
+  function resetTimer() { setMode(defaultMins); }
+  function renderTasks() {
+    const list = document.getElementById('task-list');
+    list.innerHTML = tasks.map((t, i) => '<li class="flex items-center justify-between bg-slate-950 border border-slate-800/80 px-3.5 py-2.5 rounded-xl">' +
+      '<label class="flex items-center gap-2.5 cursor-pointer"><input type="checkbox" ' + (t.done ? 'checked' : '') + ' onchange="toggleTask(' + i + ')" class="accent-amber-500">' +
+      '<span class="' + (t.done ? 'line-through text-slate-500' : '') + '">' + t.text + '</span></label>' +
+      '<button onclick="delTask(' + i + ')" class="text-xs text-rose-400 hover:text-rose-300">Hapus</button></li>').join('');
+  }
+  function addTask(e) {
+    e.preventDefault();
+    const inp = document.getElementById('task-input');
+    if (!inp.value.trim()) return;
+    tasks.push({ text: inp.value.trim(), done: false });
+    inp.value = ''; renderTasks();
+  }
+  function toggleTask(i) { tasks[i].done = !tasks[i].done; renderTasks(); }
+  function delTask(i) { tasks.splice(i, 1); renderTasks(); }
+  renderTasks();
+<\/script>
+</body>
+</html>`;
+        }
+
+        /**
+         * Custom non-blocking toast notification helper
+         */
+        function showToast(message, type = "info") {
+            const container = document.getElementById("toast-container");
+            if (!container) return;
+            const toast = document.createElement("div");
+            const colors = {
+                success: "bg-emerald-950/95 border-emerald-500/40 text-emerald-200",
+                error: "bg-rose-950/95 border-rose-500/40 text-rose-200",
+                info: "bg-claude-surface/95 border-claude-border text-claude-text"
+            };
+            toast.className = `pointer-events-auto border px-4 py-2.5 rounded-xl text-xs font-medium shadow-xl backdrop-blur-md transition-all duration-300 ${colors[type] || colors.info}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = "0";
+                toast.style.transform = "translateY(6px)";
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        /**
+         * Step 1: Expand user's short idea into the 6-Layer Prompt Anatomy using Structured JSON Output
+         */
+        async function generateStructuredPrompt() {
+            const shortIdea = document.getElementById("short-idea").value.trim();
+            const targetMode = document.getElementById("target-mode").value;
+
+            if (!shortIdea) {
+                showToast("Silakan masukkan ide singkat terlebih dahulu.", "error");
+                document.getElementById("short-idea").focus();
+                return;
+            }
+
+            const btn = document.getElementById("btn-structure");
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Menyusun...</span>`;
+            lucide.createIcons();
+            document.getElementById("anatomy-status").textContent = "AI sedang merancang 6 lapisan prompt...";
+
+            const modeContext = {
+                app: "Target output adalah pembuatan aplikasi web interaktif satu file (HTML/Tailwind/JS) yang langsung bisa dijalankan.",
+                strategy: "Target output adalah rencana strategis yang tajam, terukur, dengan metrik dan mitigasi risiko seperti pada contoh pitch/launch plan.",
+                general: "Target output adalah dokumen analisis komprehensif, terstruktur rapi, dan langsung dapat ditindaklanjuti."
+            }[targetMode];
+
+            const systemInstruction = `Anda adalah Prompt Architect ahli yang menguasai struktur "The Anatomy of a Claude Prompt" yang terdiri dari tepat 6 komponen:
+1. role: Menetapkan peran ahli spesifik dan prioritas utama AI (misal: "Act as a senior... Prioritize X over Y.").
+2. task: Menjelaskan tugas utama secara konkret dan hasil akhir yang harus divalidasi.
+3. context: Menyajikan fakta terstruktur dengan bullet points ("Here's what I know:\\n- Product/Topic: ...\\n- Users/Audience: ...\\n- Resources/Tech: ...\\n- Key Risks: ...").
+4. reasoning: Menjelaskan tujuan kualitas output dan mengapa pendekatan tertentu harus dikunci di awal agar hasilnya tajam dan actionable.
+5. stopConditions: Daftar syarat mutlak kapan AI boleh berhenti ("Only stop when:\\n- ...\\n- ...\\n- ...").
+6. output: Format presentasi hasil yang sangat spesifik dan terstruktur ("Present as... Include:\\n- ...").
+
+Ubah ide singkat pengguna menjadi 6 komponen prompt yang sangat tajam, profesional, dan siap dieksekusi AI. ${modeContext} Gunakan bahasa yang sesuai dengan bahasa input pengguna (Indonesia atau Inggris profesional).`;
+
+            const payload = {
+                contents: [{ parts: [{ text: `Ide singkat pengguna: "${shortIdea}"` }] }],
+                systemInstruction: { parts: [{ text: systemInstruction }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            role: { type: "STRING" },
+                            task: { type: "STRING" },
+                            context: { type: "STRING" },
+                            reasoning: { type: "STRING" },
+                            stopConditions: { type: "STRING" },
+                            output: { type: "STRING" }
+                        },
+                        required: ["role", "task", "context", "reasoning", "stopConditions", "output"]
+                    }
+                }
+            };
+
+            try {
+                const jsonText = await fetchGeminiWithRetry(payload);
+                const parsed = JSON.parse(jsonText);
+
+                document.getElementById("field-role").value = parsed.role || "";
+                document.getElementById("field-task").value = parsed.task || "";
+                document.getElementById("field-context").value = parsed.context || "";
+                document.getElementById("field-reasoning").value = parsed.reasoning || "";
+                document.getElementById("field-stop").value = parsed.stopConditions || "";
+                document.getElementById("field-output").value = parsed.output || "";
+
+                syncCompiledPrompt();
+                document.getElementById("anatomy-status").textContent = "Anatomi 6-lapis selesai disusun";
+                showToast("Struktur prompt 6-lapis berhasil dibuat!", "success");
+            } catch (err) {
+                const fallback = buildLocalFallbackStructure(shortIdea, targetMode);
+                document.getElementById("field-role").value = fallback.role;
+                document.getElementById("field-task").value = fallback.task;
+                document.getElementById("field-context").value = fallback.context;
+                document.getElementById("field-reasoning").value = fallback.reasoning;
+                document.getElementById("field-stop").value = fallback.stopConditions;
+                document.getElementById("field-output").value = fallback.output;
+
+                syncCompiledPrompt();
+                document.getElementById("anatomy-status").textContent = "Disusun via Mode Lokal (Tanpa API Key)";
+                showToast("Anatomi disusun via Mode Lokal. Isi API Key di atas untuk AI dinamis.", "info");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+                lucide.createIcons();
+            }
+        }
+
+        /**
+         * Step 2: Execute the compiled 6-Layer Prompt to actually build the Web App or Strategic Deliverable
+         */
+        async function executePromptToApp() {
+            const masterPrompt = document.getElementById("master-prompt").value.trim();
+            const targetMode = document.getElementById("target-mode").value;
+
+            if (!masterPrompt) {
+                showToast("Susun atau isi anatomi prompt terlebih dahulu sebelum mengeksekusi.", "error");
+                return;
+            }
+
+            isAppModeResult = (targetMode === "app");
+
+            const btnExecute = document.getElementById("btn-execute");
+            const originalBtnHTML = btnExecute.innerHTML;
+            btnExecute.disabled = true;
+            btnExecute.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Memproses Prompt...</span>`;
+            lucide.createIcons();
+
+            // Prepare Result Panel UI
+            const resultPanel = document.getElementById("result-panel");
+            const loader = document.getElementById("execution-loader");
+            const previewContainer = document.getElementById("preview-container");
+            const textOutputContainer = document.getElementById("text-output-container");
+            const appTabs = document.getElementById("app-tabs");
+            const btnFullscreen = document.getElementById("btn-fullscreen-app");
+
+            resultPanel.classList.remove("hidden");
+            loader.classList.remove("hidden");
+            previewContainer.classList.add("hidden");
+            textOutputContainer.classList.add("hidden");
+            appTabs.classList.add("hidden");
+            btnFullscreen.classList.add("hidden");
+
+            document.getElementById("loader-status").textContent = isAppModeResult 
+                ? "Membangun aplikasi web interaktif berdasarkan prompt..." 
+                : "Mengeksekusi instruksi mendalam sesuai anatomi...";
+
+            // Scroll smoothly to result panel on smaller viewports
+            resultPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+            const executionSystemInstruction = isAppModeResult
+                ? `Anda adalah Senior Web Developer. Eksekusi prompt terstruktur dari pengguna dan bangun aplikasi web satu file (single-file HTML) yang lengkap, modern, estetik menggunakan Tailwind CSS (<script src="https://cdn.tailwindcss.com"><\/script>), interaktif sepenuhnya dengan JavaScript, dan responsif. 
+PENTING: Keluarkan HANYA kode HTML valid yang dimulai dengan <!DOCTYPE html> dan diakhiri dengan </html>. Jangan tambahkan teks penjelasan di luar tag HTML dan jangan gunakan alert().`
+                : `Eksekusi instruksi prompt terstruktur berikut dengan standar kualitas tertinggi, tajam, terorganisir rapi dalam format teks/Markdown yang mudah dibaca, dan patuhi seluruh Stop Conditions serta format Output yang diminta.`;
+
+            const payload = {
+                contents: [{ parts: [{ text: masterPrompt }] }],
+                systemInstruction: { parts: [{ text: executionSystemInstruction }] }
+            };
+
+            try {
+                let outputText = await fetchGeminiWithRetry(payload);
+
+                // Clean markdown fences if model included ```html ... ```
+                if (isAppModeResult) {
+                    outputText = outputText
+                        .replace(/^```html\s*/i, "")
+                        .replace(/^```\s*/i, "")
+                        .replace(/\s*```$/i, "")
+                        .trim();
+                }
+
+                generatedRawResult = outputText;
+                loader.classList.add("hidden");
+
+                if (isAppModeResult && (outputText.includes("<html") || outputText.includes("<!DOCTYPE"))) {
+                    document.getElementById("result-title").textContent = "Aplikasi Berhasil Dibangun";
+                    appTabs.classList.remove("hidden");
+                    btnFullscreen.classList.remove("hidden");
+
+                    // Inject HTML into live iframe
+                    const iframe = document.getElementById("app-iframe");
+                    iframe.srcdoc = outputText;
+
+                    document.getElementById("raw-output").textContent = outputText;
+                    switchResultTab("preview");
+                    showToast("Aplikasi web selesai dibangun & siap digunakan!", "success");
+                } else {
+                    isAppModeResult = false;
+                    document.getElementById("result-title").textContent = "Hasil Eksekusi Prompt";
+                    document.getElementById("raw-output").textContent = outputText;
+                    textOutputContainer.classList.remove("hidden");
+                    showToast("Prompt berhasil dieksekusi!", "success");
+                }
+            } catch (err) {
+                loader.classList.add("hidden");
+                const shortIdea = document.getElementById("short-idea").value.trim() || "Interactive App";
+                if (isAppModeResult) {
+                    const fallbackHtml = buildLocalFallbackAppHtml(shortIdea);
+                    generatedRawResult = fallbackHtml;
+                    document.getElementById("result-title").textContent = "Aplikasi Dibangun (Mode Lokal)";
+                    appTabs.classList.remove("hidden");
+                    btnFullscreen.classList.remove("hidden");
+                    document.getElementById("app-iframe").srcdoc = fallbackHtml;
+                    document.getElementById("raw-output").textContent = fallbackHtml;
+                    switchResultTab("preview");
+                    showToast("Menjalankan Mode Lokal (Isi API Key untuk generasi AI penuh).", "info");
+                } else {
+                    const fallbackReport = `=== HASIL EKSEKUSI TERSTRUKTUR (MODE LOKAL) ===\n\n${masterPrompt}\n\n[Catatan: Masukkan Gemini API Key melalui tombol 'API Key' di pojok kanan atas untuk eksekusi AI penuh.]`;
+                    generatedRawResult = fallbackReport;
+                    document.getElementById("result-title").textContent = "Hasil Eksekusi (Mode Lokal)";
+                    document.getElementById("raw-output").textContent = fallbackReport;
+                    textOutputContainer.classList.remove("hidden");
+                    showToast("Menampilkan hasil Mode Lokal. Klik 'API Key' untuk menghubungkan Gemini.", "info");
+                }
+            } finally {
+                btnExecute.disabled = false;
+                btnExecute.innerHTML = originalBtnHTML;
+                lucide.createIcons();
+            }
+        }
+
+        /**
+         * Switch between Live Preview and Source Code tabs
+         */
+        function switchResultTab(tab) {
+            const previewContainer = document.getElementById("preview-container");
+            const textOutputContainer = document.getElementById("text-output-container");
+            const tabPreview = document.getElementById("tab-preview");
+            const tabCode = document.getElementById("tab-code");
+
+            if (tab === "preview") {
+                previewContainer.classList.remove("hidden");
+                textOutputContainer.classList.add("hidden");
+                tabPreview.className = "py-2.5 border-b-2 border-claude-accent text-claude-text font-medium cursor-pointer";
+                tabCode.className = "py-2.5 border-b-2 border-transparent text-claude-muted hover:text-claude-text cursor-pointer";
+            } else {
+                previewContainer.classList.add("hidden");
+                textOutputContainer.classList.remove("hidden");
+                tabCode.className = "py-2.5 border-b-2 border-claude-accent text-claude-text font-medium cursor-pointer";
+                tabPreview.className = "py-2.5 border-b-2 border-transparent text-claude-muted hover:text-claude-text cursor-pointer";
+            }
+        }
+
+        /**
+         * Fullscreen modal controls
+         */
+        function openFullPreviewModal() {
+            if (!generatedRawResult) return;
+            const modal = document.getElementById("fullscreen-modal");
+            const modalIframe = document.getElementById("modal-iframe");
+            modalIframe.srcdoc = generatedRawResult;
+            modal.classList.remove("hidden");
+        }
+
+        function closeFullPreviewModal() {
+            document.getElementById("fullscreen-modal").classList.add("hidden");
+        }
+
+        /**
+         * Download generated HTML app
+         */
+        function downloadGeneratedHtml() {
+            if (!generatedRawResult) return;
+            const blob = new Blob([generatedRawResult], { type: "text/html;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "generated-app.html";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast("File aplikasi berhasil diunduh!", "success");
+        }
+
+        // Auto-load example & execute on initial page load so user sees immediate working output
+        window.addEventListener("DOMContentLoaded", () => {
+            updateApiKeyBadge();
+            loadExamplePrompt();
+            setTimeout(() => {
+                executePromptToApp();
+            }, 350);
+        });
+    </script>
+</body>
+</html>
