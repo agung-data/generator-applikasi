@@ -1,3 +1,3 @@
 # generator-applikasi
 Generator Pembuat Aplikasi
-<img src="assets/generator-aplikasi" 
+<a><img src="https://agung-data.github.io/generator-applikasi/assets/generator-aplikasi" loading="lazy"</a>
