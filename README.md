@@ -4,7 +4,7 @@ Generator Pembuat Aplikasi
 <img 
   src="https://agung-data.github.io/generator-applikasi/assets/generator-aplikasi.webp" 
   alt="Generator Aplikasi" 
-  width="100%" 
+  width="50%" 
   loading="lazy" 
   decoding="async"
 />
