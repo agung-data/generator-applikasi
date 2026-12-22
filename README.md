@@ -8,3 +8,5 @@ Generator Pembuat Aplikasi
   loading="lazy" 
   decoding="async"
 />
+</br>
+https://agung-data.github.io/generator-applikasi/
